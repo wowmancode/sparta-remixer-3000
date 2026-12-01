@@ -230,12 +230,16 @@ class MainActivity : Activity(), TimelineView.Listener {
         pitchLabel = label("0 st")
         invertButton = button("Invert") { edit { it.copy(invert = !it.invert) } }
         keepLengthButton = button("Keep length") { edit { it.copy(keepLength = !it.keepLength) } }
+        flipHButton = button("Flip left/right") { edit { it.copy(flipH = !it.flipH) } }
+        flipVButton = button("Flip up/down") { edit { it.copy(flipV = !it.flipV) } }
         clipBar = row(
             button("Layer settings", accent = true) { showLayerPanel(true) },
             button("Split") { splitAtPlayhead() },
             button("Copy") { duplicateSelected() },
             button("Delete") { deleteSelected() },
             invertButton,
+            flipHButton,
+            flipVButton,
             label("Pitch"),
             button("-12") { pitch(-12) },
             button("-1") { pitch(-1) },
@@ -296,8 +300,6 @@ class MainActivity : Activity(), TimelineView.Listener {
         xSlider = slider("X", -1.5f, 1.5f, percent) { v -> changeLayer { it.copy(x = v) } }
         ySlider = slider("Y", -1.5f, 1.5f, percent) { v -> changeLayer { it.copy(y = v) } }
         layerLabel = label("Layer 1 of 3")
-        flipHButton = button("Flip left/right") { toggleLayer { it.copy(flipH = !it.flipH) } }
-        flipVButton = button("Flip up/down") { toggleLayer { it.copy(flipV = !it.flipV) } }
         val pair = { a: View, b: View ->
             LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -314,8 +316,6 @@ class MainActivity : Activity(), TimelineView.Listener {
                     layerLabel,
                     button("Number -") { renumberLayer(-1) },
                     button("Number +") { renumberLayer(1) },
-                    flipHButton,
-                    flipVButton,
                     button("Reset") { toggleLayer { Layer() } },
                     button("Add layer") { addLayer() },
                     button("Remove") { confirmRemoveLayer() },
@@ -464,8 +464,8 @@ class MainActivity : Activity(), TimelineView.Listener {
         volumeSlider.set(l.volume)
         xSlider.set(l.x)
         ySlider.set(l.y)
-        flipHButton.text = if (l.flipH) "Left/right: flipped" else "Flip left/right"
-        flipVButton.text = if (l.flipV) "Up/down: flipped" else "Flip up/down"
+        flipHButton.text = if (clip?.flipH == true) "Left/right: flipped" else "Flip left/right"
+        flipVButton.text = if (clip?.flipV == true) "Up/down: flipped" else "Flip up/down"
         keepLengthButton.text = if (clip?.keepLength == true) "Keep length: on" else "Keep length: off"
         player?.update(project.clips.toList(), layerGains())
         clipBar.alpha = if (clip != null) 1f else 0.35f
@@ -497,7 +497,7 @@ class MainActivity : Activity(), TimelineView.Listener {
         val items = stack.mapNotNull { clip ->
             val proxy = proxies[clip.sourceId] ?: return@mapNotNull null
             val sourceUs = clip.sourceAt(playheadUs).coerceIn(clip.inUs, clip.outUs)
-            PreviewSurface.Item(proxy, proxy.slotFor(sourceUs), project.layers[clip.track], clip.invert)
+            PreviewSurface.Item(proxy, proxy.slotFor(sourceUs), project.layers[clip.track], clip)
         }
         preview.show(PreviewSurface.Scene(items, width, height))
     }

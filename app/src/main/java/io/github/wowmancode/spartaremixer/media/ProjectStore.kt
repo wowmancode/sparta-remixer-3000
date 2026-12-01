@@ -30,7 +30,7 @@ object ProjectStore {
                     .put("id", it.id).put("sourceId", it.sourceId).put("track", it.track)
                     .put("startUs", it.startUs).put("inUs", it.inUs).put("outUs", it.outUs)
                     .put("semitones", it.semitones).put("invert", it.invert)
-                    .put("keepLength", it.keepLength),
+                    .put("keepLength", it.keepLength).put("flipH", it.flipH).put("flipV", it.flipV),
             )
         }
         val layers = JSONArray()
@@ -38,7 +38,7 @@ object ProjectStore {
             layers.put(
                 JSONObject()
                     .put("scale", it.scale.toDouble()).put("x", it.x.toDouble()).put("y", it.y.toDouble())
-                    .put("flipH", it.flipH).put("flipV", it.flipV).put("volume", it.volume.toDouble()),
+                    .put("volume", it.volume.toDouble()),
             )
         }
         val root = JSONObject()
@@ -76,6 +76,7 @@ object ProjectStore {
                         o.getLong("id"), o.getString("sourceId"), o.getInt("track"),
                         o.getLong("startUs"), o.getLong("inUs"), o.getLong("outUs"),
                         o.getInt("semitones"), o.getBoolean("invert"), o.optBoolean("keepLength", false),
+                        o.optBoolean("flipH", false), o.optBoolean("flipV", false),
                     )
                 }
                 root.optJSONArray("layers")?.let { l ->
@@ -84,8 +85,18 @@ object ProjectStore {
                         val o = l.getJSONObject(i)
                         layers += Layer(
                             o.getDouble("scale").toFloat(), o.getDouble("x").toFloat(), o.getDouble("y").toFloat(),
-                            o.getBoolean("flipH"), o.getBoolean("flipV"), o.getDouble("volume").toFloat(),
+                            o.getDouble("volume").toFloat(),
                         )
+                        // Older projects stored flips per layer: hand them to that layer's clips.
+                        val h = o.optBoolean("flipH", false)
+                        val v = o.optBoolean("flipV", false)
+                        if (h || v) {
+                            for (c in clips.indices) {
+                                if (clips[c].track == i) {
+                                    clips[c] = clips[c].copy(flipH = clips[c].flipH != h, flipV = clips[c].flipV != v)
+                                }
+                            }
+                        }
                     }
                 }
             }

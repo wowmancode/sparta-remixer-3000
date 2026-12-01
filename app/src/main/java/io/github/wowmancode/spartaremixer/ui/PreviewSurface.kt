@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import io.github.wowmancode.spartaremixer.core.Clip
 import io.github.wowmancode.spartaremixer.core.Composition
 import io.github.wowmancode.spartaremixer.core.Layer
 import io.github.wowmancode.spartaremixer.media.FrameProxy
@@ -32,7 +33,7 @@ class PreviewSurface(context: Context) : SurfaceView(context), SurfaceHolder.Cal
         fun onGestureEnd()
     }
 
-    class Item(val proxy: FrameProxy, val slot: Int, val layer: Layer, val invert: Boolean)
+    class Item(val proxy: FrameProxy, val slot: Int, val layer: Layer, val clip: Clip)
     class Scene(val items: List<Item>, val width: Int, val height: Int)
 
     var listener: Listener? = null
@@ -133,14 +134,14 @@ class PreviewSurface(context: Context) : SurfaceView(context), SurfaceHolder.Cal
             scene.items.forEachIndexed { i, item ->
                 val bitmap = bitmaps[i] ?: return@forEachIndexed
                 val source = item.proxy.source
-                val p = Composition.place(source.displayWidth, source.displayHeight, scene.width, scene.height, item.layer)
+                val p = Composition.place(source.displayWidth, source.displayHeight, scene.width, scene.height, item.layer, item.clip.flipH, item.clip.flipV)
                 matrixTransform.setTranslate(-bitmap.width / 2f, -bitmap.height / 2f)
                 matrixTransform.postScale(p.scaleX * frameWidth / bitmap.width, p.scaleY * frameHeight / bitmap.height)
                 matrixTransform.postTranslate(
                     left + (1 + p.centerX) / 2 * frameWidth,
                     top + (1 - p.centerY) / 2 * frameHeight,
                 )
-                canvas.drawBitmap(bitmap, matrixTransform, if (item.invert) invertPaint else plainPaint)
+                canvas.drawBitmap(bitmap, matrixTransform, if (item.clip.invert) invertPaint else plainPaint)
             }
             canvas.restore()
         } finally {

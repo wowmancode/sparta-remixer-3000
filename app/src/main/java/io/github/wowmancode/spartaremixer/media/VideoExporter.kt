@@ -188,7 +188,7 @@ class VideoExporter(
                         decoder.advanceTo(clip.sourceAt(timeUs).coerceIn(clip.inUs, clip.outUs))
                         if (decoder.hasFrame) {
                             val placement = Composition.place(
-                                source.displayWidth, source.displayHeight, width, height, layers[clip.track],
+                                source.displayWidth, source.displayHeight, width, height, layers[clip.track], clip.flipH, clip.flipV,
                             )
                             renderer.draw(decoder.texture, decoder.matrix, placement, clip.invert)
                         }

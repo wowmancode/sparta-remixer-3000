@@ -109,10 +109,10 @@ class ExportDeviceTest {
         val (back, backPcm) = importSample()
         val (front, frontPcm) = importSample("split.mp4")
         val clips = listOf(
-            Clip(1, front.id, 0, 0, 0, 1_500_000),
+            Clip(1, front.id, 0, 0, 0, 1_500_000, flipH = true),
             Clip(2, back.id, 1, 0, 0, 1_500_000),
         )
-        val layers = listOf(Layer(scale = 0.5f, x = -0.5f, flipH = true), Layer())
+        val layers = listOf(Layer(scale = 0.5f, x = -0.5f), Layer())
         val output = File(context.cacheDir, "layers.mp4").apply { delete() }
         VideoExporter(
             context, clips, layers, mapOf(front.id to front, back.id to back),

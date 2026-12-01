@@ -21,7 +21,6 @@ interface PcmReader {
 fun usToFrames(us: Long): Long = (us * SAMPLE_RATE / 1_000_000.0).roundToLong()
 
 object AudioMix {
-    private const val FADE_FRAMES = 132.0 // 3 ms, removes clicks on hard chops
 
     /** Mixes every clip into interleaved stereo [out], starting at a timeline frame. */
     fun mix(
@@ -44,7 +43,7 @@ object AudioMix {
             val gain = layerGains?.getOrNull(clip.track) ?: 1f
             if (gain <= 0f) continue
             if (clip.keepLength && clip.semitones != 0) {
-                mixStretched(clip, reader, clipStart, clipEnd, from, to, startFrame, gain, out)
+                mixStretched(clip, reader, clipStart, from, to, startFrame, gain, out)
                 continue
             }
             val inFrame = clip.inUs * SAMPLE_RATE / 1_000_000.0
@@ -54,12 +53,11 @@ object AudioMix {
                 val whole = floor(pos).toLong()
                 if (whole < 0 || whole + 1 >= reader.frames) continue
                 val t = (pos - whole).toFloat()
-                val fade = min(1.0, min((f - clipStart + 1) / FADE_FRAMES, (clipEnd - f) / FADE_FRAMES)).toFloat()
                 val i = ((f - startFrame) * 2).toInt()
                 for (ch in 0..1) {
                     val a = reader.sample(whole, ch)
                     val b = reader.sample(whole + 1, ch)
-                    out[i + ch] += (a + (b - a) * t) * fade * gain
+                    out[i + ch] += (a + (b - a) * t) * gain
                 }
             }
         }
@@ -67,7 +65,7 @@ object AudioMix {
     }
 
     private fun mixStretched(
-        clip: Clip, reader: PcmReader, clipStart: Long, clipEnd: Long,
+        clip: Clip, reader: PcmReader, clipStart: Long,
         from: Long, to: Long, startFrame: Long, gain: Float, out: FloatArray,
     ) {
         val grains = PitchShift.grains(clip, reader)
@@ -76,7 +74,7 @@ object AudioMix {
             val n = f - clipStart
             val k = min(n / PitchShift.HOP, grains.size - 1L).toInt()
             val p = n - k * PitchShift.HOP
-            val fade = min(1.0, min((f - clipStart + 1) / FADE_FRAMES, (clipEnd - f) / FADE_FRAMES)).toFloat() * gain
+            val fade = gain
             val i = ((f - startFrame) * 2).toInt()
             if (k == 0) {
                 for (ch in 0..1) out[i + ch] += read(reader, grains[0] + ratio * p, ch) * fade

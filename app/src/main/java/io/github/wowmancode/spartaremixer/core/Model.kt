@@ -38,6 +38,8 @@ data class Clip(
     val semitones: Int = 0,
     val invert: Boolean = false,
     val keepLength: Boolean = false,
+    val flipH: Boolean = false,
+    val flipV: Boolean = false,
 ) {
     val pitchRatio: Double get() = 2.0.pow(semitones / 12.0)
 
@@ -64,8 +66,6 @@ data class Layer(
     val scale: Float = 1f,
     val x: Float = 0f,
     val y: Float = 0f,
-    val flipH: Boolean = false,
-    val flipV: Boolean = false,
     val volume: Float = 1f,
 )
 
@@ -73,15 +73,18 @@ data class Layer(
 data class Placement(val scaleX: Float, val scaleY: Float, val centerX: Float, val centerY: Float)
 
 object Composition {
-    /** Fits the source inside the output, then applies the layer's scale, position and flips. */
-    fun place(sourceWidth: Int, sourceHeight: Int, outWidth: Int, outHeight: Int, layer: Layer): Placement {
+    /** Fits the source inside the output, applies the layer's scale and position, then the clip's flips. */
+    fun place(
+        sourceWidth: Int, sourceHeight: Int, outWidth: Int, outHeight: Int, layer: Layer,
+        flipH: Boolean = false, flipV: Boolean = false,
+    ): Placement {
         val sourceAspect = sourceWidth.toFloat() / sourceHeight
         val outAspect = outWidth.toFloat() / outHeight
         val fitX = if (sourceAspect > outAspect) 1f else sourceAspect / outAspect
         val fitY = if (sourceAspect > outAspect) outAspect / sourceAspect else 1f
         return Placement(
-            fitX * layer.scale * (if (layer.flipH) -1f else 1f),
-            fitY * layer.scale * (if (layer.flipV) -1f else 1f),
+            fitX * layer.scale * (if (flipH) -1f else 1f),
+            fitY * layer.scale * (if (flipV) -1f else 1f),
             layer.x,
             -layer.y,
         )

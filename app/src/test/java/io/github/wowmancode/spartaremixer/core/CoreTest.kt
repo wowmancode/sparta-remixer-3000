@@ -51,7 +51,7 @@ class CoreTest {
         val fit = Composition.place(320, 240, 640, 360, Layer())
         assertEquals(0.75f, fit.scaleX, 0.001f)
         assertEquals(1f, fit.scaleY, 0.001f)
-        val moved = Composition.place(640, 360, 640, 360, Layer(scale = 0.5f, x = 0.25f, y = 0.5f, flipH = true, flipV = true))
+        val moved = Composition.place(640, 360, 640, 360, Layer(scale = 0.5f, x = 0.25f, y = 0.5f), flipH = true, flipV = true)
         assertEquals(-0.5f, moved.scaleX, 0.001f)
         assertEquals(-0.5f, moved.scaleY, 0.001f)
         assertEquals(0.25f, moved.centerX, 0.001f)
@@ -184,6 +184,22 @@ class CoreTest {
         assertEquals(0f, out[100], 0f)
         AudioMix.mix(listOf(c), { Constant(1_000_000, 0.5f) }, usToFrames(1_100_000), out, 100)
         assertEquals(0.5f, out[100], 0.0001f)
+    }
+
+    @Test fun clipsStartAndEndAtFullLevelWithNoFade() {
+        val c = clip(start = 0, out = 1_000_000)
+        val out = FloatArray(200)
+        AudioMix.mix(listOf(c), { Constant(1_000_000, 0.5f) }, 0, out, 100)
+        assertEquals(0.5f, out[0], 0f)
+        val end = usToFrames(1_000_000)
+        AudioMix.mix(listOf(c), { Constant(1_000_000, 0.5f) }, end - 1, out, 2)
+        assertEquals(0.5f, out[0], 0f)
+        assertEquals(0f, out[2], 0f)
+    }
+
+    @Test fun flipsBelongToTheClip() {
+        val (a, b) = clip().copy(flipH = true).splitAt(1_000_000, 2)!!
+        assertTrue(a.flipH && b.flipH)
     }
 
     @Test fun octaveUpReadsTwiceAsFast() {
